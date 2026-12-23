@@ -76,48 +76,22 @@ export function renderPresenterCard(container, item) {
   }).join('');
 
   container.innerHTML = `
-    <div class="presenter-card-wrapper ${isDetailExpanded ? 'expanded' : ''}">
-      
-      <!-- Top Step Header -->
-      <div class="presenter-card-header">
-        <div class="presenter-step-badge">
-          <span>📍 Langkah ${item.stepNumber} dari ${item.totalSteps}</span>
-        </div>
-        <div class="presenter-title-box">
-          <h3 class="presenter-step-title">${item.title}</h3>
-        </div>
-      </div>
+    <div class="presenter-card-wrapper">
+      <div class="presenter-step-badge" aria-label="Langkah ${item.stepNumber} dari ${item.totalSteps}">${item.stepNumber}/${item.totalSteps}</div>
+      <h3 class="presenter-step-title">${item.title}</h3>
 
-      <!-- Main Glanceable Key Clues -->
-      <div class="presenter-glance-box" id="presenter-glance-trigger" title="Klik untuk lihat / tutup detail script">
-        <div class="glance-label-row">
-          <span class="glance-section-badge">🎯 CLUE KUNCI (Dibaca Sekilas saat Bicara)</span>
-          <span class="glance-tap-hint">${isDetailExpanded ? '▲ Tutup Script' : '▼ Klik / Tap jika Lupa Script'}</span>
-        </div>
+      <!-- Clue yang dibaca sekilas, bisa diketuk untuk membuka script -->
+      <div class="presenter-glance-box" id="presenter-glance-trigger">
         <ul class="cue-bullet-list">
           ${glanceHtml}
         </ul>
       </div>
 
-      <!-- Expandable Deep Script & Phrasing Context -->
       <div class="presenter-deep-script ${isDetailExpanded ? 'show' : ''}" id="presenter-deep-script">
-        <div class="deep-script-inner">
-          <div class="deep-script-header">
-            <span>💡 SCRIPT & KONTEKS LENGKAP (Patokan Ngomong)</span>
-          </div>
-          <div class="deep-script-content">
-            ${item.deepScript}
-          </div>
-        </div>
+        ${item.deepScript}
       </div>
 
-      <!-- Interactive Expand Toggle Button -->
-      <button class="toggle-script-btn ${isDetailExpanded ? 'active' : ''}" id="toggle-script-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="${isDetailExpanded ? '18 15 12 9 6 15' : '6 9 12 15 18 9'}"></polyline>
-        </svg>
-        <span>${isDetailExpanded ? 'Sembunyikan Script Lengkap' : 'Buka Script & Contoh Kalimat (Jika Lupa)'}</span>
-      </button>
+      <button class="btn toggle-script-btn" id="toggle-script-btn" type="button" aria-expanded="${isDetailExpanded}" aria-controls="presenter-deep-script">${isDetailExpanded ? 'Tutup script' : 'Buka script'}</button>
 
     </div>
   `;

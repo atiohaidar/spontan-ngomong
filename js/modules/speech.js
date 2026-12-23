@@ -69,7 +69,7 @@ export function initSpeechRecognition(onCommand, onStatusChange, onError) {
 
   recognition.onstart = () => {
     isListening = true;
-    if (onStatusChange) onStatusChange('🎙️ Mendengarkan: Katakan "Lanjut", "Sebelumnya", atau "Selesai"', true);
+    if (onStatusChange) onStatusChange('Mendengarkan', true);
   };
 
   recognition.onresult = (event) => {

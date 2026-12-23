@@ -35,14 +35,10 @@ const topicCard = document.getElementById('topic-card');
 const allCompletedView = document.getElementById('all-completed-view');
 const actionControlsContainer = document.getElementById('action-controls-container');
 const topicTextDisplay = document.getElementById('topic-text-display');
-const topicCardCategoryBadge = document.getElementById('topic-card-category-badge');
 const topicCategoryBtn = document.getElementById('topic-category-btn');
 const topicCategoryLabel = document.getElementById('topic-category-label');
 const categoryDropdownMenu = document.getElementById('category-dropdown-menu');
-const categoryDropdownWrapper = document.getElementById('category-dropdown-wrapper');
 const dropdownItems = document.querySelectorAll('.dropdown-item');
-const topicCountBadge = document.getElementById('topic-count-badge');
-const cardProgressHint = document.getElementById('card-progress-hint');
 const practiceTimerDisplay = document.getElementById('practice-timer');
 const speakCurrentBtn = document.getElementById('speak-current-btn');
 const btnNextTopic = document.getElementById('btn-next-topic');
@@ -52,6 +48,11 @@ const toggleVoiceBtn = document.getElementById('toggle-voice-btn');
 const voiceStatusText = document.getElementById('voice-status-text');
 const resetAllTopicsBtn = document.getElementById('reset-all-topics-btn');
 const addMoreFromEmptyBtn = document.getElementById('add-more-from-empty-btn');
+
+// Menu
+const menuBtn = document.getElementById('menu-btn');
+const menuDialog = document.getElementById('menu-dialog');
+const closeCategoryBtn = document.getElementById('close-category-btn');
 
 // Modal Elements
 const topicModal = document.getElementById('topic-modal');
@@ -76,15 +77,15 @@ const ttsRateSelect = document.getElementById('tts-rate-select');
 const toastEl = document.getElementById('toast-message');
 
 const MODE_LABELS = {
-  all: '✨ Semua Topik',
-  ngajar: '🎓 Mode Ngajar (Vibe Coding)',
-  santai: '⚡ Spontan Santai',
-  organisasi: '🎓 Kuliah & Organisasi',
-  cerita: '📖 Cerita & Nostalgia',
-  opini: '💬 Opini Ringan',
-  english: '🇬🇧 English Flow',
-  deep: '☕ Deep Talk',
-  carnegie: '📚 Dale Carnegie'
+  all: 'Semua Topik',
+  ngajar: 'Mode Ngajar',
+  santai: 'Spontan Santai',
+  organisasi: 'Kuliah & Organisasi',
+  cerita: 'Cerita & Nostalgia',
+  opini: 'Opini Ringan',
+  english: 'English Flow',
+  deep: 'Deep Talk',
+  carnegie: 'Dale Carnegie'
 };
 
 // --- INITIALIZATION ---
@@ -97,7 +98,7 @@ function init() {
 
   // Sync initial UI settings state
   if (toggleTTSBtn) {
-    toggleTTSBtn.classList.toggle('active', !!state.settings.autoTTS);
+    toggleTTSBtn.setAttribute('aria-checked', String(!!state.settings.autoTTS));
   }
   if (ttsRateSelect) {
     ttsRateSelect.value = state.settings.ttsRate || '1.0';
@@ -141,23 +142,14 @@ function getEligibleActiveTopics() {
 
 function updateBadgeCounts() {
   const totalActive = state.activeTopics.length;
-  const eligibleCount = getEligibleActiveTopics().length;
   const doneCount = state.doneTopics.length;
-
-  if (topicCountBadge) {
-    topicCountBadge.textContent = state.selectedMode === 'ngajar'
-      ? `${TEACHING_DECK.length} Step Ngajar`
-      : state.selectedMode === 'all'
-      ? `${totalActive} Topik`
-      : `${eligibleCount} / ${totalActive} Topik`;
-  }
 
   if (countActiveTab) countActiveTab.textContent = totalActive;
   if (countDoneTab) countDoneTab.textContent = doneCount;
 
   // Update counts for dropdown menu
   const countNgajar = document.getElementById('count-mode-ngajar');
-  if (countNgajar) countNgajar.textContent = `${TEACHING_DECK.length} Step`;
+  if (countNgajar) countNgajar.textContent = TEACHING_DECK.length;
 
   const countAll = document.getElementById('count-mode-all');
   if (countAll) countAll.textContent = totalActive;
@@ -199,22 +191,20 @@ function renderTopicView() {
 
   if (pool.length === 0) {
     if (state.activeTopics.length > 0) {
-      showToast('Semua topik di mode ini selesai! Menampilkan semua topik.');
+      showToast('Kategori ini selesai, lanjut ke semua topik');
       setMode('all');
       return;
     }
     state.currentTopic = null;
     topicCard.style.display = 'none';
     allCompletedView.classList.add('show');
-    actionControlsContainer.style.opacity = '0.4';
-    actionControlsContainer.style.pointerEvents = 'none';
+    actionControlsContainer.style.display = 'none';
     return;
   }
 
   topicCard.style.display = 'flex';
   allCompletedView.classList.remove('show');
-  actionControlsContainer.style.opacity = '1';
-  actionControlsContainer.style.pointerEvents = 'auto';
+  actionControlsContainer.style.display = 'flex';
 
   // Pick random topic
   let candidates = pool;
@@ -230,30 +220,13 @@ function renderTopicView() {
   setTimeout(() => {
     if (next.quote && next.prompt) {
       topicTextDisplay.innerHTML = `
-        <div class="book-point-container">
-          <div class="book-quote-box">
-            <div class="book-quote-header">
-              <span>📖 Prinsip Buku</span>
-            </div>
-            <div class="book-quote-text">"${escapeHTML(next.quote)}"</div>
-          </div>
-          <div class="book-prompt-box">
-            <span class="book-prompt-label">🎯 Tantangan Cerita:</span>
-            <div class="book-prompt-text">${escapeHTML(next.prompt)}</div>
-          </div>
-        </div>
+        <div class="book-quote-text">"${escapeHTML(next.quote)}"</div>
+        <div>${escapeHTML(next.prompt)}</div>
       `;
     } else {
       topicTextDisplay.textContent = next.text;
     }
 
-    if (topicCardCategoryBadge) {
-      topicCardCategoryBadge.textContent = next.category || 'General';
-      topicCardCategoryBadge.style.display = 'inline-block';
-    }
-    if (cardProgressHint) {
-      cardProgressHint.textContent = `${pool.length} Tersisa di Mode Ini`;
-    }
     topicTextDisplay.style.opacity = '1';
 
     if (state.settings.autoTTS) {
@@ -266,21 +239,12 @@ function renderTopicView() {
 function renderNgajarMode() {
   topicCard.style.display = 'flex';
   allCompletedView.classList.remove('show');
-  actionControlsContainer.style.opacity = '1';
-  actionControlsContainer.style.pointerEvents = 'auto';
-
-  if (topicCardCategoryBadge) {
-    topicCardCategoryBadge.style.display = 'none'; // Hide default badge in favor of card-internal step badge
-  }
+  actionControlsContainer.style.display = 'flex';
 
   const stepData = getCurrentStep();
   state.currentTopic = stepData;
 
   updateActionButtonLabels(true);
-
-  if (cardProgressHint) {
-    cardProgressHint.textContent = `Sequential Step ${getStepIndex() + 1} dari ${getTotalSteps()}`;
-  }
 
   topicTextDisplay.style.opacity = '0';
   setTimeout(() => {
@@ -295,23 +259,9 @@ function renderNgajarMode() {
 }
 
 function updateActionButtonLabels(isNgajarMode) {
-  if (isNgajarMode) {
-    btnMarkDone.querySelector('.btn-title span:first-of-type').textContent = '← Step Sblmnya';
-    btnMarkDone.querySelector('.btn-subtitle').textContent = 'Kembali ke langkah sebelumnya';
-    btnMarkDone.querySelector('.kbd-shortcut').textContent = '←';
-
-    btnNextTopic.querySelector('.btn-title span:first-of-type').textContent = 'Step Lanjut →';
-    btnNextTopic.querySelector('.btn-subtitle').textContent = 'Lanjut ke langkah berikutnya';
-    btnNextTopic.querySelector('.kbd-shortcut').textContent = 'Space / →';
-  } else {
-    btnMarkDone.querySelector('.btn-title span:first-of-type').textContent = 'Tandai Selesai';
-    btnMarkDone.querySelector('.btn-subtitle').textContent = 'Keluarkan dari rotasi';
-    btnMarkDone.querySelector('.kbd-shortcut').textContent = '← / D';
-
-    btnNextTopic.querySelector('.btn-title span:first-of-type').textContent = 'Lanjutkan';
-    btnNextTopic.querySelector('.btn-subtitle').textContent = 'Simpan & acak topik baru';
-    btnNextTopic.querySelector('.kbd-shortcut').textContent = 'Space / →';
-  }
+  btnMarkDone.querySelector('.btn-title').textContent = isNgajarMode ? 'Sebelumnya' : 'Tandai Selesai';
+  btnMarkDone.querySelector('.ico').style.display = isNgajarMode ? 'none' : '';
+  btnNextTopic.querySelector('.btn-title').textContent = isNgajarMode ? 'Lanjut' : 'Lanjutkan';
 }
 
 function handleNextAction() {
@@ -338,7 +288,7 @@ function setMode(modeId) {
     item.classList.toggle('active', item.dataset.mode === modeId);
   });
   if (topicCategoryLabel) {
-    topicCategoryLabel.textContent = MODE_LABELS[modeId] || '✨ Semua Topik';
+    topicCategoryLabel.textContent = MODE_LABELS[modeId] || 'Semua Topik';
   }
   closeCategoryDropdown();
   updateBadgeCounts();
@@ -375,8 +325,7 @@ function toggleAutoTTS() {
   state.settings.autoTTS = !state.settings.autoTTS;
   saveSettings(state.settings);
   if (state.settings.autoTTS) {
-    toggleTTSBtn.classList.add('active');
-    showToast('🔊 Baca otomatis: Aktif');
+    toggleTTSBtn.setAttribute('aria-checked', 'true');
     if (state.currentTopic) {
       const textToSpeak = state.selectedMode === 'ngajar'
         ? `Langkah ${state.currentTopic.stepNumber}: ${state.currentTopic.title}`
@@ -384,9 +333,8 @@ function toggleAutoTTS() {
       speakTopic(textToSpeak, state.currentTopic.category);
     }
   } else {
-    toggleTTSBtn.classList.remove('active');
+    toggleTTSBtn.setAttribute('aria-checked', 'false');
     stopSpeech();
-    showToast('🔇 Baca otomatis: Nonaktif');
   }
 }
 
@@ -394,28 +342,33 @@ function setupVoiceControl() {
   initSpeechRecognition((transcript) => {
     console.log('[Voice Command]', transcript);
     if (transcript.includes('lanjut') || transcript.includes('next') || transcript.includes('skip') || transcript.includes('ganti')) {
-      showToast('🗣️ "Lanjut"');
+      showToast('"Lanjut"');
       handleNextAction();
     } else if (transcript.includes('sebelumnya') || transcript.includes('kembali') || transcript.includes('back')) {
-      showToast('🗣️ "Sebelumnya"');
+      showToast('"Sebelumnya"');
       if (state.selectedMode === 'ngajar') handlePrevOrDoneAction();
     } else if (transcript.includes('selesai') || transcript.includes('done') || transcript.includes('sudah') || transcript.includes('tandai')) {
-      showToast('🗣️ "Selesai"');
+      showToast('"Selesai"');
       handlePrevOrDoneAction();
     } else if (transcript.includes('ulang') || transcript.includes('baca') || transcript.includes('repeat')) {
-      showToast('🗣️ "Bacakan Ulang"');
+      showToast('"Bacakan Ulang"');
       if (state.currentTopic) {
         const textToSpeak = state.selectedMode === 'ngajar' ? state.currentTopic.title : state.currentTopic.text;
         speakTopic(textToSpeak, state.currentTopic.category);
       }
     }
   }, (statusMessage, active) => {
-    if (voiceStatusText) voiceStatusText.textContent = statusMessage;
-    if (toggleVoiceBtn) toggleVoiceBtn.classList.toggle('mic-active', active);
-    state.isListeningVoice = active;
+    showVoiceStatus(active);
   }, (errorMsg) => {
     showToast(errorMsg);
   });
+}
+
+// "Mendengarkan" hanya tampil selama mikrofon menyala
+function showVoiceStatus(active) {
+  if (voiceStatusText) voiceStatusText.classList.toggle('active', active);
+  if (toggleVoiceBtn) toggleVoiceBtn.setAttribute('aria-checked', String(active));
+  state.isListeningVoice = active;
 }
 
 function markCurrentTopicDone() {
@@ -426,45 +379,38 @@ function markCurrentTopicDone() {
   state.doneTopics.push(topicToDone);
   saveTopicsToStore();
 
-  showToast('✓ Topik ditandai selesai');
+  showToast('Topik ditandai selesai');
   renderTopicView();
 }
 
 // --- DROPDOWN & MODAL HANDLERS ---
-function toggleCategoryDropdown() {
-  const isOpen = categoryDropdownMenu.classList.contains('open');
-  if (isOpen) closeCategoryDropdown();
-  else openCategoryDropdown();
-}
-
 function openCategoryDropdown() {
-  categoryDropdownMenu.classList.add('open');
-  topicCategoryBtn.classList.add('open');
-  topicCategoryBtn.setAttribute('aria-expanded', 'true');
+  menuDialog.close();
+  categoryDropdownMenu.showModal();
 }
 
 function closeCategoryDropdown() {
-  categoryDropdownMenu.classList.remove('open');
-  topicCategoryBtn.classList.remove('open');
-  topicCategoryBtn.setAttribute('aria-expanded', 'false');
+  categoryDropdownMenu.close();
 }
 
 function openModal() {
-  renderActiveTopicsList();
+  menuDialog.close();
+  renderActiveTopicsList(searchActiveInput.value);
   renderDoneTopicsList();
-  topicModal.classList.add('open');
+  topicModal.showModal();
 }
 
 function closeModal() {
-  topicModal.classList.remove('open');
+  topicModal.close();
 }
 
 function openTipsModal() {
-  if (tipsModal) tipsModal.classList.add('open');
+  menuDialog.close();
+  if (tipsModal) tipsModal.showModal();
 }
 
 function closeTipsModal() {
-  if (tipsModal) tipsModal.classList.remove('open');
+  if (tipsModal) tipsModal.close();
 }
 
 function switchTab(tabId) {
@@ -483,7 +429,7 @@ function renderActiveTopicsList(filterQuery = '') {
     : state.activeTopics;
 
   if (filtered.length === 0) {
-    activeTopicsList.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 24px;">Tidak ada topik aktif.</div>';
+    activeTopicsList.innerHTML = '<p class="list-empty">Tidak ada topik</p>';
     return;
   }
 
@@ -493,11 +439,9 @@ function renderActiveTopicsList(filterQuery = '') {
     item.innerHTML = `
       <div class="topic-item-text">
         <div>${escapeHTML(topic.text || '')}</div>
-        <div class="topic-item-meta">
-          <span>🏷️ ${escapeHTML(topic.category || 'General')}</span>
-        </div>
+        <div class="topic-item-meta">${escapeHTML(topic.category || 'General')}</div>
       </div>
-      <button class="item-action-btn" data-action="mark-done-item" data-id="${topic.id}">Selesai</button>
+      <button class="btn item-action-btn" type="button" data-action="mark-done-item" data-id="${topic.id}">Selesai</button>
     `;
     activeTopicsList.appendChild(item);
   });
@@ -506,7 +450,7 @@ function renderActiveTopicsList(filterQuery = '') {
 function renderDoneTopicsList() {
   doneTopicsList.innerHTML = '';
   if (state.doneTopics.length === 0) {
-    doneTopicsList.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 24px;">Belum ada topik yang selesai.</div>';
+    doneTopicsList.innerHTML = '<p class="list-empty">Belum ada</p>';
     return;
   }
 
@@ -516,11 +460,9 @@ function renderDoneTopicsList() {
     item.innerHTML = `
       <div class="topic-item-text">
         <div>${escapeHTML(topic.text || '')}</div>
-        <div class="topic-item-meta">
-          <span>🏷️ ${escapeHTML(topic.category || 'General')}</span>
-        </div>
+        <div class="topic-item-meta">${escapeHTML(topic.category || 'General')}</div>
       </div>
-      <button class="item-action-btn restore" data-action="restore-item" data-id="${topic.id}">Kembalikan</button>
+      <button class="btn item-action-btn" type="button" data-action="restore-item" data-id="${topic.id}">Kembalikan</button>
     `;
     doneTopicsList.appendChild(item);
   });
@@ -535,7 +477,7 @@ function addNewTopic(category, text) {
   };
   state.activeTopics.unshift(newTopic);
   saveTopicsToStore();
-  showToast('+ Topik baru ditambahkan');
+  showToast('Topik ditambahkan');
   renderActiveTopicsList();
 }
 
@@ -546,7 +488,7 @@ function restoreTopic(id) {
   state.activeTopics.push(topic);
   saveTopicsToStore();
   renderDoneTopicsList();
-  showToast('Topik dikembalikan ke rotasi aktif');
+  showToast('Topik dikembalikan');
   if (!state.currentTopic) renderTopicView();
 }
 
@@ -556,17 +498,17 @@ function restoreAllTopics() {
   state.doneTopics = [];
   saveTopicsToStore();
   renderDoneTopicsList();
-  showToast('Semua topik berhasil dikembalikan!');
+  showToast('Semua topik dikembalikan');
   if (!state.currentTopic) renderTopicView();
 }
 
 function hardResetToDefault() {
-  if (!confirm('Apakah kamu yakin ingin mereset seluruh topik ke daftar default awal? Semua topik kustom & progres akan di-reset.')) return;
+  if (!confirm('Reset semua topik? Topik buatanmu dan progresnya akan hilang.')) return;
   state.activeTopics = [...DEFAULT_TOPICS];
   state.doneTopics = [];
   saveTopicsToStore();
   closeModal();
-  showToast('Daftar topik berhasil direset ke awal');
+  showToast('Topik direset');
   renderTopicView();
 }
 
@@ -574,6 +516,8 @@ function hardResetToDefault() {
 let toastTimeout = null;
 function showToast(message) {
   if (!toastEl) return;
+  // Dialog yang terbuka menutupi halaman, jadi pesannya ikut dipindah ke dalamnya
+  (document.querySelector('dialog[open]') || document.body).appendChild(toastEl);
   toastEl.textContent = message;
   toastEl.classList.add('show');
   if (toastTimeout) clearTimeout(toastTimeout);
@@ -613,31 +557,27 @@ function setupEventListeners() {
   toggleTTSBtn.addEventListener('click', toggleAutoTTS);
   toggleVoiceBtn.addEventListener('click', () => {
     toggleVoiceRecognition((msg, active) => {
-      if (voiceStatusText) voiceStatusText.textContent = msg;
-      if (toggleVoiceBtn) toggleVoiceBtn.classList.toggle('mic-active', active);
-      state.isListeningVoice = active;
+      showVoiceStatus(active);
     }, (err) => showToast(err));
   });
 
-  if (topicCategoryBtn) {
-    topicCategoryBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleCategoryDropdown();
+  menuBtn.addEventListener('click', () => menuDialog.showModal());
+  if (topicCategoryBtn) topicCategoryBtn.addEventListener('click', openCategoryDropdown);
+  if (closeCategoryBtn) closeCategoryBtn.addEventListener('click', closeCategoryDropdown);
+
+  // Klik di luar isi dialog menutupnya
+  [menuDialog, categoryDropdownMenu, topicModal, tipsModal].forEach(dialog => {
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
     });
-  }
+  });
 
   dropdownItems.forEach(item => {
     item.addEventListener('click', () => {
       const mode = item.dataset.mode || 'all';
       setMode(mode);
-      showToast(`Kategori: ${MODE_LABELS[mode] || 'Semua Topik'}`);
+      showToast(MODE_LABELS[mode] || 'Semua Topik');
     });
-  });
-
-  document.addEventListener('click', (e) => {
-    if (categoryDropdownWrapper && !categoryDropdownWrapper.contains(e.target)) {
-      closeCategoryDropdown();
-    }
   });
 
   if (resetAllTopicsBtn) resetAllTopicsBtn.addEventListener('click', restoreAllTopics);
@@ -650,17 +590,9 @@ function setupEventListeners() {
 
   openTopicsBtn.addEventListener('click', openModal);
   closeModalBtn.addEventListener('click', closeModal);
-  topicModal.addEventListener('click', (e) => {
-    if (e.target === topicModal) closeModal();
-  });
 
   if (openTipsBtn) openTipsBtn.addEventListener('click', openTipsModal);
   if (closeTipsBtn) closeTipsBtn.addEventListener('click', closeTipsModal);
-  if (tipsModal) {
-    tipsModal.addEventListener('click', (e) => {
-      if (e.target === tipsModal) closeTipsModal();
-    });
-  }
 
   modalTabBtns.forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -691,7 +623,7 @@ function setupEventListeners() {
     });
     saveTopicsToStore();
     bulkTopicsText.value = '';
-    showToast(`+ Berhasil menambahkan ${lines.length} topik`);
+    showToast(`${lines.length} topik ditambahkan`);
     switchTab('tab-active');
   });
 
@@ -754,6 +686,8 @@ function setupEventListeners() {
   window.addEventListener('keydown', (e) => {
     const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
     if (isInput) return;
+    // Di dalam dialog, tombol keyboard milik dialog itu (Esc menutupnya)
+    if (document.querySelector('dialog[open]')) return;
 
     if (e.code === 'Space' || e.code === 'ArrowRight') {
       e.preventDefault();
@@ -773,10 +707,6 @@ function setupEventListeners() {
         const textToSpeak = state.selectedMode === 'ngajar' ? state.currentTopic.title : state.currentTopic.text;
         speakTopic(textToSpeak, state.currentTopic.category);
       }
-    } else if (e.code === 'Escape') {
-      closeCategoryDropdown();
-      if (topicModal.classList.contains('open')) closeModal();
-      if (tipsModal && tipsModal.classList.contains('open')) closeTipsModal();
     }
   });
 }
